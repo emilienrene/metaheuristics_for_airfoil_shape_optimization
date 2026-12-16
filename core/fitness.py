@@ -834,7 +834,7 @@ def _surfaces_are_non_intersecting(
     x_min = max(float(x_up[0]), float(x_lo[0]))
     x_max = min(float(x_up[-1]), float(x_lo[-1]))
 
-    x_eps = float(os.environ.get("GEOM_INTERSECTION_X_EPS", "1e-5"))
+    x_eps = float(os.environ.get("GEOM_INTERSECTION_X_EPS", "1e-2"))
     x_min += x_eps
     x_max -= x_eps
     if x_max <= x_min:

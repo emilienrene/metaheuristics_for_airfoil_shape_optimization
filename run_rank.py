@@ -28,3 +28,8 @@ rank(
     aoa_min      = aoa_min,
     aoa_max      = aoa_max,
 )
+
+# Opt-in observer: ranking is complete; never feed tracking values back to selection.
+if os.environ.get('PARAMETER_HISTORY_FILE'):
+    from studies.track_parameter_history import record_history
+    record_history(current_gen)

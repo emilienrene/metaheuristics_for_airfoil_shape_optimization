@@ -22,6 +22,7 @@ Gene order (canonical, do not reorder):
 
 import json
 import os
+import csv
 
 import numpy as np
 from numpy.linalg import solve
@@ -87,6 +88,7 @@ class PARSEC(Parameterization):
     def __init__(self, n_points: int = 1000):
         self.n_points = n_points
         reference_name = parameterization_reference_name()
+        self.reference_name = reference_name
         if reference_name == "naca0012":
             self.reference = _NACA0012_PARSEC_REFERENCE.copy()
         elif reference_name == "dae11":
@@ -107,6 +109,28 @@ class PARSEC(Parameterization):
                     "PARSEC_REFERENCE_PARAMS must contain exactly 11 finite numbers"
                 )
             self.reference = values.copy()
+        if self.reference_name == "dae11":
+            te_angle_degrees = float(os.environ.get(
+                "DRELA_DAE11_TE_ANGLE_TARGET", "6.25"
+            ))
+            if not np.isfinite(te_angle_degrees) or not 0.0 < te_angle_degrees < 90.0:
+                raise ValueError("DAE-11 PARSEC TE angle must be between 0 and 90 degrees.")
+            self.reference[10] = np.deg2rad(te_angle_degrees)
+        self._study_bounds = None
+        study_bounds_file = os.environ.get('PARSEC_STUDY_BOUNDS_FILE')
+        if study_bounds_file:
+            with open(study_bounds_file, newline='') as stream:
+                rows = list(csv.DictReader(stream))
+            if [row['parameter'] for row in rows] != self.param_names:
+                raise ValueError('PARSEC study bounds parameter order mismatch')
+            reference = np.array([float(row['reference']) for row in rows])
+            bounds = np.array([[float(row['lower']), float(row['upper'])] for row in rows])
+            if (not np.isfinite(reference).all() or not np.isfinite(bounds).all()
+                    or np.any(bounds[:, 0] > reference) or np.any(bounds[:, 1] < reference)):
+                raise ValueError('Invalid PARSEC study bounds/reference')
+            # Explicit study snapshot overrides legacy DAE11 reference adjustments.
+            self.reference = reference
+            self._study_bounds = bounds
         x = np.linspace(0, 1, n_points).reshape([n_points, 1])
         self._x = x
         x_matrix = np.zeros([n_points, 6])
@@ -125,7 +149,30 @@ class PARSEC(Parameterization):
 
     @property
     def bounds(self) -> np.ndarray:
+        if self._study_bounds is not None:
+            return self._study_bounds.copy()
         r = self.reference
+        if self.reference_name == "dae11":
+            # The DAE-11 lower crest is close to the nose; its descriptors are
+            # much more geometry-sensitive than the other PARSEC parameters.
+            lower_offsets = np.array([
+                0.000001, 0.04, 0.003, 0.10,
+                0.0000005, 0.0000005, 0.003,
+                0.0005, 0.0, 0.02, 0.0,
+            ])
+            upper_offsets = np.array([
+                0.000001, 0.005, 0.0005, 0.10,
+                0.0000005, 0.0000005, 0.003,
+                0.0005, 0.0, 0.02, 0.0,
+            ])
+            bounds = np.column_stack((r - lower_offsets, r + upper_offsets))
+            bounds[0, 0] = max(1.0e-9, bounds[0, 0])
+            for crest_x in (1, 4):
+                bounds[crest_x, 0] = max(1.0e-9, bounds[crest_x, 0])
+                bounds[crest_x, 1] = min(1.0 - 1.0e-9, bounds[crest_x, 1])
+            if np.any(r < bounds[:, 0]) or np.any(r > bounds[:, 1]):
+                raise ValueError("DAE-11 PARSEC inverse reference has invalid radius or crest x.")
+            return bounds
         return np.array([
             [max(0.001, r[0] - 0.006), r[0] + 0.006],       # R_LE
             [max(0.02,  r[1] - 0.08),  min(0.95, r[1] + 0.08)],  # X_UP
