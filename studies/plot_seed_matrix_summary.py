@@ -105,7 +105,7 @@ ALLOW_LEGACY_DAE11_FITNESS = (
     in {"1", "true", "yes", "on"}
 )
 
-HEATMAP_FONT_SIZE = float(os.environ.get("PLOT_HEATMAP_FONT_SIZE", "13"))
+HEATMAP_FONT_SIZE = float(os.environ.get("PLOT_HEATMAP_FONT_SIZE", "16"))
 HEATMAP_CMAP = os.environ.get(
     "PLOT_HEATMAP_CMAP", "RdYlGn_r" if METRIC == "objective" else "RdYlGn"
 )
@@ -150,17 +150,17 @@ CONV_YTICKS = {
     2: np.array([0.04, 0.06, 0.08, 0.10]),
     4: np.array([0.10, 0.12, 0.14, 0.16, 0.18, 0.20]),
 }
-AIRFOIL_FONT_SIZE = float(os.environ.get("PLOT_AIRFOIL_FONT_SIZE", "13"))
-AIRFOIL_TICK_SIZE = float(os.environ.get("PLOT_AIRFOIL_TICK_FONT_SIZE", "10"))
+AIRFOIL_FONT_SIZE = float(os.environ.get("PLOT_AIRFOIL_FONT_SIZE", "16"))
+AIRFOIL_TICK_SIZE = float(os.environ.get("PLOT_AIRFOIL_TICK_FONT_SIZE", "16"))
 AIRFOIL_LEGEND_SIZE = float(os.environ.get(
     "PLOT_AIRFOIL_LEGEND_FONT_SIZE",
-    "24" if AIRFOIL_PLOT == "25" else str(CONV_LEGEND_SIZE),
+    "16",
 ))
 AIRFOIL_METHOD_FONT_SIZE = float(os.environ.get(
-    "PLOT_AIRFOIL_METHOD_FONT_SIZE", str(AIRFOIL_LEGEND_SIZE)
+    "PLOT_AIRFOIL_METHOD_FONT_SIZE", "16"
 ))
 AIRFOIL_ANNOTATION_SIZE = float(os.environ.get(
-    "PLOT_AIRFOIL_ANNOTATION_FONT_SIZE", "9" if AIRFOIL_PLOT == "25" else "11"
+    "PLOT_AIRFOIL_ANNOTATION_FONT_SIZE", "16"
 ))
 AIRFOIL_LINEWIDTH = float(os.environ.get("PLOT_AIRFOIL_LINEWIDTH", "2"))
 AIRFOIL_EVAL_POINTS = int(os.environ.get(
